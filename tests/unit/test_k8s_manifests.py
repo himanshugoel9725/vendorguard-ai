@@ -119,7 +119,8 @@ def test_chaos_experiments_target_only_the_vendorguard_pods() -> None:
 
 def test_base_image_is_not_the_release_that_lacks_ready_and_the_collector_is_non_root() -> None:
     c = _kind("Deployment", "vendorguard-api")["spec"]["template"]["spec"]["containers"][0]
-    assert not c["image"].endswith(":1.0.0")  # v1.0.0 has no /ready: its pods would never be Ready
+    # v1.0.0 has no /ready (its pods would never be Ready): use 1.1.0 or later, pinned by digest
+    assert ":1.1.0@sha256:" in c["image"] and len(c["image"].split("@sha256:")[1]) == 64
     collector = _kind("Deployment", "otel-collector")["spec"]["template"]["spec"]
     assert collector["securityContext"]["runAsNonRoot"] is True
     assert collector["securityContext"]["seccompProfile"] == {"type": "RuntimeDefault"}

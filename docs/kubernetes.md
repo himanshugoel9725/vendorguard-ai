@@ -69,9 +69,9 @@ the probes handle crashes. Recorded results are in `docs/resilience/*.json`.
 
 ## Security notes
 
-* The manifests pin the API image to a tag that does not exist yet (`1.1.0`): the published `1.0.0` image has
-  neither `/ready` nor the `otel` group, so its pods would never become Ready. Cut that release, then pin the
-  digest. The local `kind` overlay uses a locally built image and is not affected.
+* The manifests pin the API image to release 1.1.0 by digest (`@sha256:...`). The published `1.0.0` image has
+  neither `/ready` nor the `otel` group, so its pods would never become Ready. The local `kind` overlay
+  uses a locally built image instead.
 * `/ready` needs no key (probes cannot send one); it queries the memory store at most once per
   `api.ready_cache_s` seconds, so a flood cannot reach the database.
 * The pods run as non-root with a read-only root filesystem and no capabilities. The API key lives only in a
@@ -85,7 +85,7 @@ the probes handle crashes. Recorded results are in `docs/resilience/*.json`.
   carries the API's label could reach the collector; only RBAC (who may create pods) prevents that. API egress
   is not restricted because the model endpoint depends on your setup.
 * The collector pod runs as non-root with the default seccomp profile (verified running), and its image is
-  pinned by digest. The API image is not pinned yet because the release that contains it does not exist.
+  pinned by digest. The API image is pinned by digest too (release 1.1.0).
 
 ## Not done
 

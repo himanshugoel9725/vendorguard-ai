@@ -33,9 +33,8 @@ spec:
             matchLabels: {app: vendorguard-api}
       containers:
         - name: api
-          # The first release that has /ready and the otel group (v1.0.0 has neither: its pods would
-          # never become Ready). Tag it before a real deployment, then pin the digest (@sha256:...).
-          image: ghcr.io/himanshugoel9725/vendorguard-ai:1.1.0
+          # v1.1.0 is the first release with /ready and the otel group; pinned by digest.
+          image: ghcr.io/himanshugoel9725/vendorguard-ai:1.1.0@sha256:2ae994320faaf228e6d386e17a48757475121ef04a77350b4c536d8434d87f82
           imagePullPolicy: IfNotPresent
           ports:
             - {name: http, containerPort: 8000}
