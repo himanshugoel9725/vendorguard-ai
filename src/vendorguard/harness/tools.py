@@ -18,6 +18,21 @@ from vendorguard.models.finding import ControlStatus
 from vendorguard.models.run import AssessmentResult
 from vendorguard.pipeline.run_index import RUN_ID_PATTERN
 
+ALIASES = {"latest": 0, "previous": 1}  # position in the newest-first history
+
+
+def _numbers_in(payload: Any) -> set[str]:
+    """Every number in a JSON-like payload, as ``f"{abs(x):g}"`` (so -6.4 is "6.4")."""
+    if isinstance(payload, bool):
+        return set()
+    if isinstance(payload, int | float):
+        return {f"{abs(payload):g}"}
+    if isinstance(payload, dict):
+        return set().union(*(_numbers_in(v) for v in payload.values())) if payload else set()
+    if isinstance(payload, list | tuple):
+        return set().union(*(_numbers_in(v) for v in payload)) if payload else set()
+    return set()
+
 
 class ToolBox:
     """Tools for one vendor, plus a record of every ID the tools have shown the model."""
@@ -29,15 +44,28 @@ class ToolBox:
         self.seen_run_ids: set[str] = set()
         self.seen_control_ids: set[str] = set()
         self.data_calls = 0  # tool calls that returned data (not an error message)
+        self.seen_numbers: set[str] = set()  # numbers in tool results, as plain strings
+        self.score_delta: float | None = None  # last score change a tool returned
         self.tools = [self._list_runs(), self._get_run_findings(), self._compare_runs()]
 
     def _emit(self, payload: Any) -> str:
         self.data_calls += 1
+        self.seen_numbers.update(_numbers_in(payload))
         text = json.dumps(payload, sort_keys=True)
         return text if len(text) <= self._cap else text[: self._cap] + " ...[truncated]"
 
     def _load(self, run_id: str) -> AssessmentResult | str:
-        """The vendor's run, or an error message (also for a run of another vendor)."""
+        """The vendor's run, or an error message (also for a run of another vendor).
+
+        ``latest`` and ``previous`` are accepted in place of an ID, so the model never has to
+        know an ID before it has listed the runs.
+        """
+        if run_id in ALIASES:
+            runs = self._memory.list_assessments(self._vendor_id)
+            index = ALIASES[run_id]
+            if len(runs) <= index:
+                return f"error: this vendor has no '{run_id}' run"
+            run_id = runs[index].run_id
         if not RUN_ID_PATTERN.match(run_id):
             return f"error: '{run_id}' is not a valid run id"
         result = self._memory.get_assessment(run_id)
@@ -63,11 +91,11 @@ class ToolBox:
 
     def _get_run_findings(self) -> Any:
         @tool
-        def get_run_findings(run_id: str, status: str | None = None) -> str:
+        def get_run_findings(run_id: str = "latest", status: str | None = None) -> str:
             """Control statuses of one run of this vendor.
 
             Args:
-                run_id: A run ID returned by list_runs.
+                run_id: A run ID from list_runs, or "latest" (default) or "previous".
                 status: Optional filter: met, partial, not_met, no_evidence or needs_human_review.
             """
             if status is not None and status not in {s.value for s in ControlStatus}:
@@ -87,12 +115,12 @@ class ToolBox:
 
     def _compare_runs(self) -> Any:
         @tool
-        def compare_runs(newer_run_id: str, older_run_id: str) -> str:
+        def compare_runs(newer_run_id: str = "latest", older_run_id: str = "previous") -> str:
             """What changed between two runs of this vendor: new gaps, resolved gaps, score change.
 
             Args:
-                newer_run_id: The later run ID.
-                older_run_id: The earlier run ID.
+                newer_run_id: The later run: an ID from list_runs, or "latest" (default).
+                older_run_id: The earlier run: an ID from list_runs, or "previous" (default).
             """
             newer, older = self._load(newer_run_id), self._load(older_run_id)
             if isinstance(newer, str):
@@ -101,6 +129,7 @@ class ToolBox:
                 return older
             diff = compute_diff(newer.findings, newer.score, older)
             self.seen_control_ids.update([*diff.new_gaps, *diff.resolved_gaps])
+            self.score_delta = float(diff.score_delta)
             return self._emit(
                 {
                     "new_gaps": diff.new_gaps,

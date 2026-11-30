@@ -33,7 +33,7 @@ prompts:                            # active prompt version per agent (files in 
   judge: v1
   reporter: v1
   ask: v1
-  harness: v1                       # system prompt of the Strands harness agent
+  harness: v2                       # system prompt of the Strands harness agent
 
 # -----------------------------------------------------------------------------
 # LLM for the worker agents.

@@ -15,9 +15,15 @@
     "harness": [
       {
         "version": "v1",
-        "active": true,
+        "active": false,
         "words": 243,
         "chars": 1382
+      },
+      {
+        "version": "v2",
+        "active": true,
+        "words": 252,
+        "chars": 1458
       }
     ],
     "intake": [

@@ -1,0 +1,21 @@
+{
+  "what": "vg harness ask on the stored nimbara-hr history (two runs: score 18.2 then 11.8), local Ollama, cache off, three questions, one run each",
+  "models": {
+    "qwen2.5:3b": {
+      "tool_use": "failed: filled the arguments with invented IDs (run123) or the placeholder text of the tool description",
+      "answers_accepted_from_the_model": 0,
+      "answers_replaced_by_the_template": "all (every answer came from the deterministic fallback)"
+    },
+    "llama3.1:8b, tools with optional arguments, ID-only verification": {
+      "tool_use": "worked: one tool call per question, no invented IDs",
+      "q1_what_changed": "correct, accepted",
+      "q2_controls_not_met": "WRONG and accepted: named a control 'password policy' that does not exist (the real gaps are DAT-05, OPS-02, OPS-03, PEO-01, TPR-01)",
+      "q3_score_better_or_worse": "WRONG and accepted: said the risk score 'got worse by 6.4 points'; it went from 18.2 to 11.8 (lower risk)"
+    },
+    "llama3.1:8b, tools with optional arguments, verification of IDs, numbers, grounding and direction": {
+      "q1_what_changed": "correct, model answer accepted (32 s)",
+      "q2_controls_not_met": "model answer rejected, template answer returned (correct) (25 s)",
+      "q3_score_better_or_worse": "model answer rejected, template answer returned (correct) (28 s)"
+    }
+  }
+}

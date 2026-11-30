@@ -12,6 +12,7 @@ from vendorguard.config_models.providers import MemorySettings
 from vendorguard.errors import ConfigError
 from vendorguard.harness.hooks import GuardrailHooks
 from vendorguard.harness.tools import ToolBox
+from vendorguard.harness.verify import verify_answer
 from vendorguard.interfaces.audit import AuditSink
 from vendorguard.interfaces.memory import MemoryStore
 from vendorguard.models.outputs import AskOutput
@@ -19,7 +20,6 @@ from vendorguard.models.run import Answer, AssessmentResult
 from vendorguard.reporting.fallback_answer import fallback_answer
 from vendorguard.utils.hashing import hash_obj
 from vendorguard.utils.prompt_loader import PromptLoader
-from vendorguard.verification.answer_guard import CONTROL_ID, RUN_ID, check_answer
 from vendorguard.verification.text_normalize import normalize_text
 
 log = logging.getLogger(__name__)
@@ -95,11 +95,7 @@ class HarnessAgent:
             return ["no tool was called"]
         if box.data_calls == 0:
             return ["no tool returned data"]
-        norm = normalize_text(text)
-        runs = {r for r in RUN_ID.findall(norm)}
-        controls = set(CONTROL_ID.findall(RUN_ID.sub(" ", norm)))
-        out = AskOutput(text=text, cited_run_ids=sorted(runs), cited_control_ids=sorted(controls))
-        return check_answer(out, box.seen_run_ids, box.seen_control_ids)
+        return verify_answer(text, box)
 
     def _grounded(self, text: str, box: ToolBox) -> Answer:
         norm = normalize_text(text)

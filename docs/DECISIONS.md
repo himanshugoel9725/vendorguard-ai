@@ -364,8 +364,8 @@
      one used by the API, the UI and the evaluation.
   2. `src/vendorguard/harness/` (group `harness`, command `vg harness ask`): a Strands `Agent` with three
      read-only, vendor-scoped tools, a hook that enforces an allow-list and a per-question call budget and
-     writes one audit event per call, a versioned prompt (`prompts/harness.v1.md`), a Python VERIFY step (the
-     answer must rest on a tool call and may only name IDs the tools returned) and the same deterministic
+     writes one audit event per call, a versioned prompt (`prompts/harness.v2.md`), a Python VERIFY step (the
+     answer must rest on a tool call, and its IDs, numbers and score direction must match what the tools returned) and the same deterministic
      fallback as the Ask agent. It runs on Ollama only, and it does not replace `vg ask`.
   3. `observability/tracing.py` (group `otel`): OpenTelemetry spans for the HTTP request, the run and each
      control; off by default (`observability.otel_enabled`), a no-op when the group is missing. A public

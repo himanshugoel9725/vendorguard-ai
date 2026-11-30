@@ -38,7 +38,7 @@ active prompt version per agent (files in prompts/)
 | `prompts.judge` | `v1` | text |  |
 | `prompts.reporter` | `v1` | text |  |
 | `prompts.ask` | `v1` | text |  |
-| `prompts.harness` | `v1` | text | system prompt of the Strands harness agent |
+| `prompts.harness` | `v2` | text | system prompt of the Strands harness agent |
 
 ## `llm`
 

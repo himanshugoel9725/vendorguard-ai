@@ -115,11 +115,28 @@ flowchart LR
 ## Strands harness (optional)
 
 `vg harness ask VENDOR "question"` answers with a Strands `Agent` that has three read-only tools
-(`list_runs`, `get_run_findings`, `compare_runs`), all bound to one vendor. Phases: the prompt asks the model
-to plan and execute with tools; hooks enforce the allow-list and the call budget and write an audit event per
-call (`harness.tool`, `harness.tool_refused`); Python then verifies that the answer rests on at least one
-tool call and names only IDs the tools returned. Otherwise, or on any failure, the template answer is used
-and `harness.fallback` is audited. It runs on Ollama only and is not part of the evaluation.
+(`list_runs`, `get_run_findings`, `compare_runs`), all bound to one vendor. Run arguments are optional and accept
+`latest` and `previous`, so the model never has to know an ID in advance. Phases: the prompt
+(`prompts/harness.v2.md`) asks the model to plan and execute with tools; hooks enforce the allow-list and the
+call budget and write an audit event per call (`harness.tool`, `harness.tool_refused`); Python then VERIFIES
+the answer (`harness/verify.py`): it must rest on at least one tool call that returned data, every ID and every
+number it writes must be in a tool result, it must state at least one such fact, and its wording must not
+contradict the sign of a score change (a lower risk score is not "worse"). Otherwise, and on any failure, the
+template answer is used and `harness.fallback` is audited. It runs on Ollama only and is not part of the
+evaluation.
+
+**Measured on the stored nimbara-hr history, three questions, one run each** (`docs/evaluation/harness_live.json`):
+
+| Model and checks | Tool use | Result |
+|---|---|---|
+| `qwen2.5:3b` | Failed: invented run IDs, copied the placeholder text of the tool description | Every answer came from the template |
+| `llama3.1:8b`, checks on IDs only | Worked: one correct call per question | 1 of 3 answers right; 2 wrong answers were accepted (an invented control name, and "worse" for a score that fell from 18.2 to 11.8) |
+| `llama3.1:8b`, full checks | Worked | The model's answer was accepted for 1 question; the 2 wrong answers were rejected and replaced by the correct template answers |
+
+So a stronger model does call the tools correctly, but it still states wrong things in plain words; the checks
+are what keep those out. They cover IDs, numbers and direction, not every sentence: a wrong sentence that
+uses only correct IDs and numbers in a believable direction would still pass. Three questions and one model
+are a small sample.
 
 ## Decision layer
 

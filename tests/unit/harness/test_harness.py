@@ -217,3 +217,69 @@ def test_answer_after_only_failed_tool_calls_is_not_trusted(world, tmp_path: Pat
     answer = agent.ask("nimbara-hr", "What changed?")
     assert answer.text != "I could not find those runs."
     assert "harness.fallback" in [e.stage for e in audit.events()]
+
+
+def test_latest_and_previous_stand_in_for_run_ids(world) -> None:  # type: ignore[no-untyped-def]
+    s, store, (y2, y1, _) = world
+    box = ToolBox(store, "nimbara-hr", s.harness)
+    _, findings, compare = box.tools
+    assert json.loads(findings())["run_id"] == y2.run_id  # default = latest
+    assert json.loads(findings(run_id="previous"))["run_id"] == y1.run_id
+    diff = json.loads(compare())  # default = latest against previous
+    assert diff["new_gaps"] == ["OPS-02"]
+    assert {y1.run_id, y2.run_id} <= box.seen_run_ids
+    only_one = ToolBox(store, "quillfield", s.harness)
+    assert "error" in only_one.tools[1](run_id="previous")
+
+
+def test_alias_answer_with_no_arguments_is_accepted(world, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    s, store, (y2, y1, _) = world
+    steps: list[Step] = [
+        ("tool", "compare_runs", {}),
+        ("text", f"OPS-02 is a new gap since {y1.run_id}; the latest run is {y2.run_id}.", {}),
+    ]
+    agent, audit, _ = _agent(s, store, steps, tmp_path)
+    answer = agent.ask("nimbara-hr", "What changed?")
+    assert "harness.fallback" not in [e.stage for e in audit.events()]
+    assert set(answer.cited_run_ids) == {y1.run_id, y2.run_id}
+
+
+def _box_after_compare(world):  # type: ignore[no-untyped-def]
+    s, store, (y2, y1, _) = world
+    box = ToolBox(store, "nimbara-hr", s.harness)
+    box.tools[0]()
+    box.tools[2]()
+    return box, y2, y1
+
+
+def test_verify_accepts_a_grounded_answer(world) -> None:  # type: ignore[no-untyped-def]
+    from vendorguard.harness.verify import verify_answer
+
+    box, y2, y1 = _box_after_compare(world)
+    text = f"The score fell from 18.2 to 11.8, a drop of 6.4 points; OPS-02 is new in {y2.run_id}."
+    assert verify_answer(text, box) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        ("The risk score got worse by 6.4 points.", "worse but the risk score went down"),
+        ("The score is now 99.9.", "number 99.9 is not in a tool result"),
+        ("The control password policy is not met.", "states no fact"),
+        ("OPS-77 is a new gap.", "ops-77 is not in the data"),
+    ],
+)
+def test_verify_rejects_unsupported_answers(world, text: str, problem: str) -> None:  # type: ignore[no-untyped-def]
+    from vendorguard.harness.verify import verify_answer
+
+    box, _, _ = _box_after_compare(world)
+    assert any(problem in p for p in verify_answer(text, box)), verify_answer(text, box)
+
+
+def test_verify_rejects_better_when_the_score_went_up(world) -> None:  # type: ignore[no-untyped-def]
+    from vendorguard.harness.verify import verify_answer
+
+    s, store, (y2, y1, _) = world
+    box = ToolBox(store, "nimbara-hr", s.harness)
+    box.tools[2](newer_run_id=y1.run_id, older_run_id=y2.run_id)  # reversed: the score goes up
+    assert any("better but the risk score went up" in p for p in verify_answer("It improved.", box))
