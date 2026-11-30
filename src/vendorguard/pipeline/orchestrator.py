@@ -45,6 +45,7 @@ from vendorguard.observability.run_manifest import (
     start_manifest,
     write_manifest,
 )
+from vendorguard.observability.tracing import span
 from vendorguard.pipeline.context import RunContext
 from vendorguard.pipeline.control_cascade import run_cascade
 from vendorguard.pipeline.retrieval_plan import ControlEvidence, plan_evidence
@@ -264,7 +265,10 @@ def run_assessment(
             prov = prov or build_providers(settings)
             decider = build_decider(settings, DeciderDeps(prov.llm, prompts, audit, prov.tracker))
             ctx = _context(settings, rid, run_dir, audit, prov, prompts, decider)
-            result = _execute(ctx, vendor_id, chunks, chosen, memory, differ)
+            with span(
+                "assessment.run", run_id=rid, vendor_id=vendor_id, controls=len(chosen.controls)
+            ):
+                result = _execute(ctx, vendor_id, chunks, chosen, memory, differ)
             done = finish_manifest(manifest, RunStatus.DONE, result_hash(result))
             write_manifest(run_dir / MANIFEST_FILE, done)
         except BaseException as exc:  # includes KeyboardInterrupt: never leave 'running' behind

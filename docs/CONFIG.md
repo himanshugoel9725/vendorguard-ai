@@ -38,6 +38,7 @@ active prompt version per agent (files in prompts/)
 | `prompts.judge` | `v1` | text |  |
 | `prompts.reporter` | `v1` | text |  |
 | `prompts.ask` | `v1` | text |  |
+| `prompts.harness` | `v1` | text | system prompt of the Strands harness agent |
 
 ## `llm`
 
@@ -243,6 +244,10 @@ Memory. provider: sqlite ($0) | letta
 |---|---|---|---|
 | `observability.latency_buckets_s` | `[0.01, 0.05, 0.25, 1, 5, 20, 60, 180]` | list of number (> 0.0) | Prometheus histogram buckets (seconds) for stage latency |
 | `observability.git_timeout_s` | `5` | number (> 0.0) | time limit for reading the git commit into the run manifest |
+| `observability.otel_enabled` | `false` | true/false | OpenTelemetry traces (needs the `otel` dependency group); off by default, nothing is sent |
+| `observability.otel_endpoint` | `''` | text | OTLP/HTTP traces URL of the collector, e.g. http://otel-collector:4318/v1/traces (VG_OBSERVABILITY__OTEL_ENDPOINT) |
+| `observability.otel_service_name` | `vendorguard-api` | text | service.name resource attribute |
+| `observability.otel_sample_ratio` | `1.0` | number (>= 0.0, <= 1.0) | share of traces kept (1.0 = all) |
 
 ## `reporting`
 
@@ -337,3 +342,23 @@ the optional Streamlit UI (`make ui`); it calls the REST API
 | `ui.max_detail_chars` | `300` | integer (> 0) | an API error message is cut to this length |
 | `ui.allowed_hosts` | `[127.0.0.1, localhost, '[::1]']` | list of text | Host names the page answers to; others get nothing (DNS-rebinding guard) |
 | `ui.page_title` | `VendorGuard AI` | text |  |
+
+## `graph`
+
+the LangGraph workflow (`vg graph run`): same agents, explicit state graph
+
+| Key | Default | Type | Description |
+|---|---|---|---|
+| `graph.checkpoint_path` | `.vendorguard/graph.db` | path | SQLite checkpoints: a paused run is resumed from here (thread id = run id) |
+| `graph.recursion_limit` | `200` | integer (> 0) | hard stop for the graph (one step per control plus a few); LangGraph's own default is 25 |
+| `graph.interrupt_for_review` | `true` | true/false | pause before the human-review node when a control needs an analyst |
+
+## `harness`
+
+the Strands agent harness (`vg harness ask`): the model plans, calls read-only tools, Python verifies
+
+| Key | Default | Type | Description |
+|---|---|---|---|
+| `harness.max_tool_calls` | `6` | integer (> 0) | budget of tool calls per question; further calls are cancelled |
+| `harness.max_tool_output_chars` | `4000` | integer (> 0) | a tool result is cut to this length before the model sees it |
+| `harness.allowed_tools` | `[list_runs, get_run_findings, compare_runs]` | list of text | allow-list: any other tool name is cancelled |

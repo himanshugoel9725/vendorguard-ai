@@ -29,6 +29,7 @@ from vendorguard.errors import (
 from vendorguard.factory import build_memory_store
 from vendorguard.logging_setup import collect_secrets, setup_logging
 from vendorguard.observability.metrics import Metrics
+from vendorguard.observability.tracing import instrument_app, setup_tracing
 from vendorguard.pipeline.orchestrator import run_assessment
 
 log = logging.getLogger(__name__)
@@ -41,6 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     shared: every assessment builds its own, because the cost budget is per run.
     """
     settings = settings or get_settings()
+    setup_tracing(settings.observability, __version__)
     check_startup(settings)  # no key (or a weak one) with auth on: refuse to start
 
     @asynccontextmanager
@@ -117,6 +119,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(assessments.router)
     app.include_router(vendors.router)
     _map_errors(app)
+    if settings.observability.otel_enabled:
+        instrument_app(app)
     return app
 
 

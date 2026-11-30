@@ -61,6 +61,7 @@ def settings_override(tmp_path: Path) -> Callable[..., Settings]:
             "jsonl_dir": tmp_path / "cassettes",
         },
         "paths": {"state_dir": tmp_path / "state", "runs_dir": tmp_path / "runs"},
+        "graph": {"checkpoint_path": tmp_path / "state" / "graph.db"},
     }
 
     def build(**overrides: Any) -> Settings:

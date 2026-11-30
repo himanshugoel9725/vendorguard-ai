@@ -14,6 +14,8 @@ set with an environment variable `VG_<SECTION>__<KEY>`.
 | `vg runs list` / `vg runs show RUN_ID` | Browse finished runs |
 | `vg vendors list` / `vg vendors history ID` | Vendors and their runs, from the memory store |
 | `vg ask VENDOR "question"` | Answer from the stored assessments |
+| `vg graph run` / `vg graph resume RUN_ID` | The LangGraph workflow: run with step streaming, pause for review, resume (group `graph`) |
+| `vg harness ask VENDOR "question"` | Answer with the Strands tool-using agent (group `harness`, needs Ollama) |
 | `vg eval` | Run the evaluation matrix |
 | `vg determinism` | Repeat one config with the cache off and count identical results |
 | `vg charts` | Draw the evaluation charts from `docs/evaluation/results.json` |

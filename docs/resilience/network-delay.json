@@ -1,0 +1,17 @@
+{
+  "experiment": "network-delay.yaml",
+  "injected_at_unix": 1796024972.11,
+  "settings": {
+    "slow_s": 0.5,
+    "stable_samples": 6,
+    "interval_s": 0.5
+  },
+  "mttd_s": 0.9,
+  "mttr_s": 61.88,
+  "recovered": true,
+  "probes": 64,
+  "failed_probes": 0,
+  "availability_pct": 100.0,
+  "latency_p50_s": 0.781,
+  "latency_p95_s": 0.858
+}

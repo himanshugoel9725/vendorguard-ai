@@ -227,7 +227,7 @@ def test_the_routes_list_is_complete(client: TestClient) -> None:
         (m.upper(), p)
         for p, ops in client.get("/openapi.json").json()["paths"].items()
         for m in ops
-        if p != "/health"
+        if p not in {"/health", "/ready"}
     }
     ids = {"{run_id}": "run_000000000000", "{control_id}": "IAM-02", "{vendor_id}": "nimbara-hr"}
     concrete = set()

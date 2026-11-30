@@ -25,7 +25,7 @@ from vendorguard.utils.timeutil import monotonic_s
 WINDOW_S = 60.0  # ``api.rate_limit_per_minute`` counts requests per this many seconds
 BYTES_PER_KB = 1024
 BYTES_PER_MB = 1024 * 1024
-PUBLIC_PATHS = frozenset({"/health"})
+PUBLIC_PATHS = frozenset({"/health", "/ready"})
 DOCS_PATHS = frozenset({"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"})
 UPLOAD_PATHS = frozenset({"/v1/assessments"})  # the only POST that may carry files
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})

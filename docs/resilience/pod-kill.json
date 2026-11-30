@@ -1,0 +1,17 @@
+{
+  "experiment": "pod-kill.yaml",
+  "injected_at_unix": 1796024760.97,
+  "settings": {
+    "slow_s": 1.0,
+    "stable_samples": 6,
+    "interval_s": 0.5
+  },
+  "mttd_s": 0.84,
+  "mttr_s": 4.79,
+  "recovered": true,
+  "probes": 22,
+  "failed_probes": 0,
+  "availability_pct": 100.0,
+  "latency_p50_s": 0.005,
+  "latency_p95_s": 0.01
+}

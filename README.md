@@ -35,6 +35,7 @@ Build notes: [docs/PROGRESS.md](docs/PROGRESS.md) and [docs/PLAN.md](docs/PLAN.m
 ## Contents
 
 - [Why VendorGuard?](#why-vendorguard)
+- [Design notes](#design-notes)
 - [What it does](#what-it-does)
 - [Demo](#demo)
 - [How it works](#how-it-works)
@@ -69,6 +70,19 @@ the next.
 page-referenced quote that the system has verified exists in the source document. Every decision is logged.
 Scores come from transparent, configurable rules rather than an LLM's opinion, and the analyst always has the
 final word.
+
+## Design notes
+
+How the project maps to common practices, stated plainly (details in [Architecture](https://himanshugoel9725.github.io/vendorguard-ai/architecture/) and [Decisions](https://himanshugoel9725.github.io/vendorguard-ai/DECISIONS/)):
+
+- **Multi-agent topology: a pipeline supervised by Python.** The orchestrator owns the flow; Intake, Mapper, Reviewer, Reporter and Ask are specialised workers with typed Pydantic outputs, and they never call each other. Agents cannot write anything: only Python writes runs and memory.
+- **Governance and safety are in code:** an audit event for every model call and gate decision, analyst overrides with a reason, a cost and call budget per run, citation and summary guards, and `needs_human_review` as the fail-safe status.
+- **Spec-driven development, without the GitHub Spec Kit tool.** `docs/PLAN.md` is the specification, plan and task list in one file; **`CLAUDE.md` is the project constitution** (security, determinism, cost and code-style rules that every task must follow); `docs/DECISIONS.md` records every revision as an ADR; every commit is tagged `[T<id>]` with its task, and each phase ends with a review and a tag.
+- **LangGraph: an optional second front end, not a rewrite.** `vg graph run` executes the same agents as an explicit state graph with SQLite checkpoints, a pause before human review, a recursion limit and a streamed step log. The default pipeline stays the one used by the API, the UI and the evaluation (ADR-022).
+- **Agent harness: Strands Agents, optional.** `vg harness ask` is a tool-using agent with read-only, vendor-scoped tools, an allow-list, a call budget, an audit trail and a Python verification step.
+- **Prompts are versioned files** (`prompts/<name>.vN.md`) with separate system and user sections and a JSON-schema output; a prompt change means a new version file and re-recorded cassettes. Token counts and cost are logged per call.
+- **Deployment: container and Kubernetes.** A multi-stage, digest-pinned Dockerfile; `deploy/k8s/` has a Deployment with probes, resource limits, an HPA and a PodDisruptionBudget; Chaos Mesh experiments with measured MTTD and MTTR were run on a local kind cluster ([Kubernetes and chaos testing](https://himanshugoel9725.github.io/vendorguard-ai/kubernetes/)). **Not done: gRPC service split, managed-cluster tests.**
+- **Observability:** structured audit log per run, a run manifest, Prometheus metrics, `/health` and `/ready` routes, and optional OpenTelemetry tracing (off by default).
 
 ## What it does
 
@@ -264,7 +278,7 @@ CI never call a paid service.
 | Language and tooling | Python 3.12, uv, ruff, mypy, pytest, pre-commit |
 | Local LLM and embeddings | Ollama (`qwen2.5`, `nomic-embed-text`); no Hugging Face |
 | Retrieval | BM25 (`rank-bm25`) + cosine similarity (numpy), hybrid ranking |
-| Agents and memory | Custom deterministic orchestrator; SQLite memory (Letta is not implemented) |
+| Agents and memory | Custom deterministic orchestrator; SQLite memory (Letta is not implemented); optional LangGraph workflow and Strands agent |
 | Decision model | Rule engine, LLM-judge, or Jev (optional, paid) |
 | Data contracts | Pydantic v2 |
 | PDF | pypdf (read), fpdf2 (synthetic sample generation) |
@@ -414,6 +428,7 @@ src/vendorguard/
   diff/  reporting/           re-assessment diff, HTML/MD/JSON reports
   observability/              audit log, run manifest, cost guard, metrics
   pipeline/                   orchestrator.py wires everything together
+  graph/  harness/            optional LangGraph workflow and Strands agent (dependency groups `graph`, `harness`)
   eval/                       sample generator, metrics, eval runner, charts
   cli/  api/  ui/             entry points (CLI, REST API, optional Streamlit UI)
 data/samples/                 synthetic vendors (fictional) + specs; golden labels in data/golden/
@@ -421,6 +436,7 @@ tests/                        unit, integration, replay cassettes (tests/cassett
 scripts/                      sample generator, config docs generator, demo builder, checks
 docs/                         MkDocs site sources, plan, progress, decisions, evaluation results
 Dockerfile  docker-compose.yml  API image (compose profile `api`)
+deploy/                       Kubernetes manifests (kustomize) and Chaos Mesh experiments
 .github/workflows/            ci.yml, pages.yml, release.yml
 ```
 
@@ -492,7 +508,7 @@ Method, per-vendor tables, charts, determinism and how to reproduce:
 - [ ] OCR for scanned PDFs
 - [ ] More control sets (for example a cloud-specific or privacy-specific set)
 - [ ] Questionnaire auto-fill (SIG-style or CAIQ-style answers from vendor evidence)
-- [ ] OpenTelemetry tracing
+- [x] OpenTelemetry tracing (optional, off by default)
 
 ## Limitations
 

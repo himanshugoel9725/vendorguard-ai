@@ -3,11 +3,13 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from vendorguard import __version__
-from vendorguard.api.deps import get_metrics, get_settings
+from vendorguard.api.deps import get_memory, get_metrics, get_settings
 from vendorguard.config import Settings
+from vendorguard.interfaces.memory import MemoryStore
 from vendorguard.observability.metrics import CONTENT_TYPE, Metrics
 
 public_router = APIRouter(tags=["system"])  # no key: probes must work
@@ -31,6 +33,16 @@ class Version(BaseModel):
 def health() -> Health:
     """Returns ``ok`` while the process serves requests (no dependencies are probed)."""
     return Health(status="ok")
+
+
+@public_router.get("/ready", summary="Readiness check", response_model=Health)
+def ready(memory: Annotated[MemoryStore, Depends(get_memory)]) -> Response:
+    """``ok`` when the memory store answers, else 503 so an orchestrator stops sending traffic."""
+    try:
+        memory.list_vendors()
+    except Exception:  # any failure means "not ready"; the reason is not exposed
+        return JSONResponse(status_code=503, content={"status": "not ready"})
+    return JSONResponse(content={"status": "ok"})
 
 
 @protected_router.get("/version", summary="Application name and version")

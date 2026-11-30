@@ -53,6 +53,7 @@ class PromptsSettings(StrictModel):
     judge: PromptVersion
     reporter: PromptVersion
     ask: PromptVersion
+    harness: PromptVersion
 
 
 class IngestSettings(StrictModel):
@@ -121,10 +122,30 @@ class PipelineSettings(StrictModel):
 
 
 class ObservabilitySettings(StrictModel):
-    """Audit log, run manifest and Prometheus metrics."""
+    """Audit log, run manifest, Prometheus metrics and OpenTelemetry tracing."""
 
     latency_buckets_s: Annotated[list[PositiveFloat], Field(min_length=1)]
     git_timeout_s: PositiveFloat
+    otel_enabled: bool
+    otel_endpoint: str
+    otel_service_name: str
+    otel_sample_ratio: Probability
+
+
+class GraphSettings(StrictModel):
+    """The optional LangGraph workflow (`vg graph run`), a second front end to the same agents."""
+
+    checkpoint_path: Path
+    recursion_limit: PositiveInt
+    interrupt_for_review: bool
+
+
+class HarnessSettings(StrictModel):
+    """The optional Strands agent harness (`vg harness ask`): a tool-using history assistant."""
+
+    max_tool_calls: PositiveInt
+    max_tool_output_chars: PositiveInt
+    allowed_tools: list[str]
 
 
 class ReportingSettings(StrictModel):

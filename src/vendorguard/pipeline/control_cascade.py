@@ -5,6 +5,7 @@ from vendorguard.models.control import Control
 from vendorguard.models.decision import Decision, DecisionLabel, Gate, GateTrace
 from vendorguard.models.evidence import Citation, DraftCitation
 from vendorguard.models.finding import MAX_CITATIONS, ControlFinding, ControlStatus, DraftFinding
+from vendorguard.observability.tracing import span
 from vendorguard.pipeline.context import RunContext
 from vendorguard.pipeline.retrieval_plan import ControlEvidence
 from vendorguard.utils.hashing import hash_obj
@@ -147,7 +148,8 @@ def run_cascade(ctx: RunContext, control: Control, ev: ControlEvidence) -> Contr
     a budget, cache-miss or config error propagates and aborts the run."""
     trace: list[GateTrace] = []
     try:
-        finding = _cascade(ctx, control, ev, trace)
+        with span("control.cascade", run_id=ctx.run_id, control_id=control.id):
+            finding = _cascade(ctx, control, ev, trace)
     except RECOVERABLE as exc:
         reason = f"automatic review failed ({type(exc).__name__})"
         finding = _human(control, trace, reason, [])

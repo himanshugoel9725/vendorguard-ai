@@ -33,6 +33,7 @@ prompts:                            # active prompt version per agent (files in 
   judge: v1
   reporter: v1
   ask: v1
+  harness: v1                       # system prompt of the Strands harness agent
 
 # -----------------------------------------------------------------------------
 # LLM for the worker agents.
@@ -253,6 +254,10 @@ cost:
 observability:
   latency_buckets_s: [0.01, 0.05, 0.25, 1, 5, 20, 60, 180]   # Prometheus histogram buckets (seconds) for stage latency
   git_timeout_s: 5                  # time limit for reading the git commit into the run manifest
+  otel_enabled: false               # OpenTelemetry traces (needs the `otel` dependency group); off by default, nothing is sent
+  otel_endpoint: ""                 # OTLP/HTTP traces URL of the collector, e.g. http://otel-collector:4318/v1/traces (VG_OBSERVABILITY__OTEL_ENDPOINT)
+  otel_service_name: vendorguard-api   # service.name resource attribute
+  otel_sample_ratio: 1.0            # share of traces kept (1.0 = all)
 
 reporting:
   formats: [json, md, html]
@@ -336,3 +341,13 @@ ui:                                 # the optional Streamlit UI (`make ui`); it 
   max_detail_chars: 300             # an API error message is cut to this length
   allowed_hosts: [127.0.0.1, localhost, "[::1]"]   # Host names the page answers to; others get nothing (DNS-rebinding guard)
   page_title: VendorGuard AI
+
+graph:                              # the LangGraph workflow (`vg graph run`): same agents, explicit state graph
+  checkpoint_path: .vendorguard/graph.db   # SQLite checkpoints: a paused run is resumed from here (thread id = run id)
+  recursion_limit: 200              # hard stop for the graph (one step per control plus a few); LangGraph's own default is 25
+  interrupt_for_review: true        # pause before the human-review node when a control needs an analyst
+
+harness:                            # the Strands agent harness (`vg harness ask`): the model plans, calls read-only tools, Python verifies
+  max_tool_calls: 6                 # budget of tool calls per question; further calls are cancelled
+  max_tool_output_chars: 4000       # a tool result is cut to this length before the model sees it
+  allowed_tools: [list_runs, get_run_findings, compare_runs]   # allow-list: any other tool name is cancelled

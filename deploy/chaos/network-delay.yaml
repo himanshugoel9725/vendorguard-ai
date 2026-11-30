@@ -1,0 +1,14 @@
+# Add 400 ms (+-50) of latency to every API pod for 60 s: probes and clients must cope.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: vendorguard-network-delay
+  namespace: vendorguard
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces: [vendorguard]
+    labelSelectors: {app: vendorguard-api}
+  delay: {latency: 400ms, jitter: 50ms, correlation: "50"}
+  duration: 60s

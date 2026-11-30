@@ -1,0 +1,14 @@
+# Make ALL API pods unavailable for 30 s (the container is replaced by a pause image).
+# This is the hard case: user-visible downtime is expected, recovery time is what we measure.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: vendorguard-pod-failure
+  namespace: vendorguard
+spec:
+  action: pod-failure
+  mode: all
+  duration: 30s
+  selector:
+    namespaces: [vendorguard]
+    labelSelectors: {app: vendorguard-api}

@@ -109,3 +109,13 @@ def test_main_serves_on_the_configured_host_and_port(
         and called["port"] == 8123
         and called["app"].title == s.app.name
     )
+
+
+def test_ready_is_public_and_reports_the_memory_store(settings_override: Make) -> None:
+    s = settings_override()
+    with TestClient(create_app(s)) as bare:  # no API key: probes must work without one
+        assert bare.get("/ready").json() == {"status": "ok"}
+        bare.app.state.memory.list_vendors = lambda: (_ for _ in ()).throw(OSError("disk"))
+        r = bare.get("/ready")
+        assert r.status_code == 503 and r.json() == {"status": "not ready"}
+        assert "disk" not in r.text

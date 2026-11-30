@@ -67,6 +67,60 @@ still in doubt becomes `needs_human_review`. Each gate decision is written to th
 Every agent shares one base class. It renders a versioned prompt from `prompts/`, calls the LLM with a JSON
 schema, validates the output with Pydantic and writes exactly one audit event per call.
 
+## Topology and boundaries
+
+The topology is a **pipeline supervised by Python**: `pipeline/orchestrator.py` is the supervisor that owns
+the flow, and the agents are workers that never call each other. Each agent has one job, a typed output
+model and one audit event per call (table above). What an agent may touch:
+
+| Agent | May read | May write | May call |
+|---|---|---|---|
+| Intake, Mapper, Reviewer, Reporter | The chunks the orchestrator hands over | Nothing (it returns a Pydantic model) | The LLM, through the cache and budget guard |
+| Ask | Stored results of one vendor | Nothing | The LLM |
+| Harness (Strands) | Stored results of one vendor, through three read-only tools | Nothing | The LLM and the allow-listed tools, up to `harness.max_tool_calls` |
+
+Writing happens only in Python: the orchestrator writes the run folder and the memory store, the override
+flow writes analyst decisions. Safety limits are in code: a cost and call budget per run, a tool allow-list
+and call budget for the harness, citation and summary guards, and `needs_human_review` as the fail-safe
+status. Agents talk through Pydantic models (`models/`), never free text.
+
+## LangGraph workflow (optional)
+
+`vg graph run` runs the same agents and cascade as an explicit LangGraph `StateGraph`. It is a second front
+end, not a replacement (ADR-022); the orchestrator stays the default.
+
+```mermaid
+flowchart LR
+    S(("start")) --> P["prepare<br/>intake + inherent risk"]
+    P --> A["assess_next<br/>one control per step"]
+    A -- "controls pending" --> A
+    A -- "none left" --> T["triage<br/>list unsettled controls"]
+    T -- "unsettled" --> H["human_review<br/>PAUSE before this node"]
+    T -- "all settled" --> F["finalize<br/>score, summary, reports, memory"]
+    H --> F
+    F --> E(("end"))
+```
+
+- **State.** `graph/state.py` is a `TypedDict` of plain JSON data (pending control IDs, findings, overrides).
+  Providers and retrieval evidence live in `GraphRuntime`, which is rebuilt on resume.
+- **Checkpoints.** A SQLite checkpointer (`graph.checkpoint_path`) saves the state after every step; the
+  thread ID is the run ID. A crash or a pause is resumed from the last step.
+- **Human in the loop.** The graph is compiled with `interrupt_before=["human_review"]`. If the cascade could
+  not settle a control, the run pauses; `vg graph resume RUN --override IAM-02=met --reason ... --analyst ...`
+  applies the overrides (each one audited) and finishes the run.
+- **Limits.** `graph.recursion_limit` stops a runaway graph; the loop ends when no control is pending.
+- **Observability.** `graph.stream(..., stream_mode="updates")` prints one line per step.
+- **Same result.** On the mock LLM the findings, score and summary equal the pipeline's (tested).
+
+## Strands harness (optional)
+
+`vg harness ask VENDOR "question"` answers with a Strands `Agent` that has three read-only tools
+(`list_runs`, `get_run_findings`, `compare_runs`), all bound to one vendor. Phases: the prompt asks the model
+to plan and execute with tools; hooks enforce the allow-list and the call budget and write an audit event per
+call (`harness.tool`, `harness.tool_refused`); Python then verifies that the answer rests on at least one
+tool call and names only IDs the tools returned. Otherwise, or on any failure, the template answer is used
+and `harness.fallback` is audited. It runs on Ollama only and is not part of the evaluation.
+
 ## Decision layer
 
 Two gates (triage and verify) use a pluggable decider. Choose it with `decision.provider`.

@@ -43,6 +43,7 @@ nav:
   - CLI: cli.md
   - REST API: api.md
   - Web UI: ui.md
+  - Kubernetes and chaos: kubernetes.md
   - Configuration: CONFIG.md
   - Evaluation: EVALUATION.md
   - Decisions: DECISIONS.md

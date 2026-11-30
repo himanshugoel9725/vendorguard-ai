@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: vendorguard-api
+  namespace: vendorguard
+  labels: {app: vendorguard-api}
+spec:
+  type: ClusterIP
+  selector: {app: vendorguard-api}
+  sessionAffinity: ClientIP          # a job's status lives in the pod that runs it (see docs/kubernetes.md)
+  sessionAffinityConfig:
+    clientIP: {timeoutSeconds: 3600}
+  ports:
+    - {name: http, port: 80, targetPort: http}

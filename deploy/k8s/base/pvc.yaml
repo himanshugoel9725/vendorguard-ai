@@ -1,0 +1,12 @@
+# Runs, memory store and upload spool. One shared volume: replicas on one node share it, and the
+# Service uses client-IP affinity because a job's status is only known to the pod that runs it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vendorguard-data
+  namespace: vendorguard
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

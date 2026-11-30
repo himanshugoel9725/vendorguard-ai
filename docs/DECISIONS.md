@@ -347,3 +347,35 @@
 - **Consequences.** One more dependency group (Streamlit and its dependencies; `pip-audit` found nothing for
   them at the time). UI tests use Streamlit's `AppTest` and `respx`, never a network. The React alternative stays
   open: a new client of the same API would not change the server.
+
+## ADR-022: A LangGraph workflow, a Strands agent harness, OpenTelemetry and Kubernetes are added next to the pipeline
+
+- **Context.** After v1.0.0 the project was checked against a rubric that names LangGraph, Strands Agents,
+  OpenTelemetry, Kubernetes and Chaos Mesh. None of them is needed by the pipeline, which works and is
+  measured. The user asked to add what is small and to avoid large changes to the working code.
+- **Decision.** Everything is added in new packages that REUSE the existing agents, cascade, scoring and
+  reports; no existing behaviour, prompt or cassette changes.
+  1. `src/vendorguard/graph/` (dependency group `graph`, command `vg graph run|resume`): a LangGraph
+     `StateGraph` (`prepare -> assess_next (loop, one control per step) -> triage -> [pause] human_review ->
+     finalize`) with a typed state, a conditional edge, a SQLite checkpointer (thread id = run id),
+     `interrupt_before=["human_review"]`, a `recursion_limit` from settings and a streamed step log. It is a
+     SECOND FRONT END to the same code, not a replacement: on the mock it produces the same findings, score
+     and summary as `run_assessment` (a test compares them). The orchestrator stays the default, and the
+     one used by the API, the UI and the evaluation.
+  2. `src/vendorguard/harness/` (group `harness`, command `vg harness ask`): a Strands `Agent` with three
+     read-only, vendor-scoped tools, a hook that enforces an allow-list and a per-question call budget and
+     writes one audit event per call, a versioned prompt (`prompts/harness.v1.md`), a Python VERIFY step (the
+     answer must rest on a tool call and may only name IDs the tools returned) and the same deterministic
+     fallback as the Ask agent. It runs on Ollama only, and it does not replace `vg ask`.
+  3. `observability/tracing.py` (group `otel`): OpenTelemetry spans for the HTTP request, the run and each
+     control; off by default (`observability.otel_enabled`), a no-op when the group is missing. A public
+     `/ready` route (memory store reachable) next to `/health` for Kubernetes probes.
+  4. `deploy/k8s/` (kustomize base + a `kind` overlay) and `deploy/chaos/` (Chaos Mesh experiments),
+     `scripts/chaos_measure.py` (MTTD and MTTR). See `docs/kubernetes.md`.
+- **Why not more.** The pipeline was NOT rewritten in LangGraph (risk to determinism, cassettes and 2,700 tests,
+  for no gain). The REST API was NOT split into gRPC services (retriever, model, post-processor): that
+  would be a redesign. `graph` and `harness` settings are left out of the config fingerprint because they only
+  change how a run is driven, so run ids and result hashes are the same under both front ends.
+- **Consequences.** Three optional dependency groups (no Hugging Face packages; `pip-audit` runs over them in
+  CI). The Docker image now includes the `otel` group. `docs/kubernetes.md` states what was measured on a
+  local kind cluster and what was not.

@@ -7,7 +7,7 @@
 export UV_PROJECT_ENVIRONMENT ?= .venv.nosync
 
 .PHONY: help setup fmt lint type test check hf test-live test-hosted sample record eval api \
-        docker-build docker-up docker-down demo-memory letta-up letta-down docs docs-config ui doctor clean
+        docker-build docker-up docker-down k8s-up k8s-down demo-memory letta-up letta-down docs docs-config ui doctor clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -62,6 +62,12 @@ docker-build: ## Build the API image (needs Docker)
 
 docker-up: ## Start the API in Docker (needs Docker and VG_API__AUTH_KEY in .env)
 	docker compose --profile api up --build -d
+
+k8s-up: ## Local Kubernetes demo: kind + app + metrics-server + Chaos Mesh (needs docker, kind, kubectl, helm)
+	scripts/k8s_up.sh
+
+k8s-down: ## Delete the local kind cluster
+	scripts/k8s_down.sh
 
 docker-down: ## Stop the API container
 	docker compose --profile api down

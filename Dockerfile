@@ -19,10 +19,10 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
 WORKDIR /build
 # Dependencies first (cached until pyproject.toml or uv.lock change).
 COPY pyproject.toml uv.lock README.md LICENSE ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --group otel --no-install-project
 # Then the project itself, installed (not editable) into the same environment.
 COPY src ./src
-RUN uv sync --frozen --no-dev --no-editable
+RUN uv sync --frozen --no-dev --group otel --no-editable
 
 # ---------- runtime ----------
 FROM ${PYTHON_IMAGE} AS runtime

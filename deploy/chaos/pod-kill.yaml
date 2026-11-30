@@ -1,0 +1,12 @@
+# Kill one API pod. Kubernetes should replace it; the other replica keeps serving.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: vendorguard-pod-kill
+  namespace: vendorguard
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [vendorguard]
+    labelSelectors: {app: vendorguard-api}

@@ -22,6 +22,8 @@ from vendorguard.config_models.core import (
     AppSettings,
     ChunkingSettings,
     EvalSettings,
+    GraphSettings,
+    HarnessSettings,
     IngestSettings,
     IntakeSettings,
     ObservabilitySettings,
@@ -84,15 +86,20 @@ class Settings(BaseSettings):
     samples: SamplesSettings
     eval: EvalSettings
     ui: UiSettings
+    graph: GraphSettings
+    harness: HarnessSettings
 
     def fingerprint(self) -> str:
         """SHA-256 of the canonical non-secret configuration (stored in every run manifest).
 
-        ``pipeline.max_concurrency`` is left out on purpose.
+        ``pipeline.max_concurrency`` and the ``graph`` and ``harness`` sections are left out on
+        purpose: they only change how a run is driven, never what it computes.
         """
         data = _strip_secrets(self.model_dump())
         # Concurrency only changes speed, never results: runs must share an ID across it.
         data["pipeline"] = {k: v for k, v in data["pipeline"].items() if k != "max_concurrency"}
+        data.pop("graph", None)
+        data.pop("harness", None)
         return hash_obj(data)
 
 

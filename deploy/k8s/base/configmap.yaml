@@ -1,0 +1,14 @@
+# Non-secret settings: every key is a VG_* override of config/settings.yaml (the image carries the YAML).
+# Secrets (VG_API__AUTH_KEY, hosted-LLM keys) live ONLY in the Secret `vendorguard-secrets`, never here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vendorguard-config
+  namespace: vendorguard
+data:
+  VG_LLM__PROVIDER: "mock"            # $0 default; use "ollama" with VG_LLM__BASE_URL pointing at an Ollama service
+  VG_EMBEDDINGS__PROVIDER: "none"
+  VG_API__HOST: "0.0.0.0"
+  VG_API__TRUST_PROXY_HEADERS: "false"
+  VG_OBSERVABILITY__OTEL_ENABLED: "true"
+  VG_OBSERVABILITY__OTEL_ENDPOINT: "http://otel-collector.vendorguard.svc.cluster.local:4318/v1/traces"

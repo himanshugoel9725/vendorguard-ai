@@ -1,0 +1,17 @@
+{
+  "experiment": "pod-failure.yaml",
+  "injected_at_unix": 1796024884.47,
+  "settings": {
+    "slow_s": 1.0,
+    "stable_samples": 6,
+    "interval_s": 0.5
+  },
+  "mttd_s": 0.47,
+  "mttr_s": 34.57,
+  "recovered": true,
+  "probes": 63,
+  "failed_probes": 46,
+  "availability_pct": 26.98,
+  "latency_p50_s": 0.005,
+  "latency_p95_s": 0.011
+}
