@@ -52,6 +52,14 @@
         "chars": 1704,
         "rendered_chars": 3604,
         "prompt_tokens": 835
+      },
+      {
+        "version": "v3",
+        "active": false,
+        "words": 197,
+        "chars": 1235,
+        "rendered_chars": 3135,
+        "prompt_tokens": 746
       }
     ],
     "reporter": [
@@ -86,6 +94,14 @@
         "chars": 2422,
         "rendered_chars": 4429,
         "prompt_tokens": 1032
+      },
+      {
+        "version": "v4",
+        "active": false,
+        "words": 271,
+        "chars": 1719,
+        "rendered_chars": 3726,
+        "prompt_tokens": 896
       }
     ]
   }

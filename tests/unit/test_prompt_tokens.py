@@ -38,3 +38,20 @@ def test_committed_results_have_real_token_counts_for_mapper_and_reviewer() -> N
     for name in ("mapper", "reviewer"):
         for row in data["prompts"][name]:
             assert isinstance(row["prompt_tokens"], int) and row["prompt_tokens"] > 100
+
+
+def _vars(path: Path) -> set[str]:
+    import re
+
+    return set(re.findall(r"\{\{\s*([a-z_]+)", path.read_text(encoding="utf-8")))
+
+
+@pytest.mark.parametrize(
+    ("old", "new"), [("mapper.v2", "mapper.v3"), ("reviewer.v3", "reviewer.v4")]
+)
+def test_shortened_prompts_keep_variables_and_safety_rules(old: str, new: str) -> None:
+    prompts = ROOT / "prompts"
+    assert _vars(prompts / f"{new}.md") == _vars(prompts / f"{old}.md")
+    text = (prompts / f"{new}.md").read_text(encoding="utf-8")
+    assert "untrusted" in text and "VERBATIM" in text and "<document" in text
+    assert len(text.split()) < len((prompts / f"{old}.md").read_text(encoding="utf-8").split())

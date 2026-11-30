@@ -165,22 +165,45 @@ once, for one control, so read them as sizes, not averages.
 
 Single-version prompts, in words: intake 309, judge 316, ask 216, harness 243, reporter 165.
 
-**What the numbers say.** The revisions were made for accuracy, not for length, and the prompts did not get
-shorter overall: the mapper lost 2.6 % of its tokens, the reviewer gained 4.5 % from v1 to v3. Most of each
-rendered prompt is the evidence (the document chunks), not the template, so shortening the template alone
-would save little. The cost levers that did move the totals are structural: the cache, the triage gate that
-skips the model for controls the documents do not address, and the Python-derived status.
+**What the numbers say for the active prompts.** The revisions up to mapper v2 and reviewer v3 were made for
+accuracy, not length, and the prompts did not get shorter: the mapper lost 2.6 % of its tokens, the reviewer
+gained 4.5 % from v1 to v3. Most of each rendered prompt is the evidence (the document chunks), so the
+template is only part of the size.
 
-**Quality next to size** (recorded in `docs/PROGRESS.md`, task 6.7; same model, same sample `quillfield`):
+### A shortened pair: mapper v3 and reviewer v4
 
-| Change | Accuracy vs golden | Model calls | Input tokens |
-|---|---|---|---|
-| mapper v1 + reviewer v1 (the model chose the status) | 3 of 25 | 49 | 59.8k |
-| mapper v2 + reviewer v3 (the model only extracts quotes; Python derives the status, ADR-017) | 15 of 25 | 27 | not recorded |
+Written afterwards to be shorter without dropping a rule (same variables, same output schema; the
+untrusted-document rules, the verbatim-quote rules and the signal-phrase examples are all kept; wording
+merged, repeated sentences removed). They are NOT the active versions: switching needs a re-recording of the
+cassettes (`make record`). Rendered size, same control as above:
 
-The second run also took 7 minutes instead of 26. The input-token total of the second run was not written down,
-so a before/after token total is not available; only the call counts and the per-prompt sizes above are.
-These two runs are single runs of a 3B model, which is not repeatable on its own (see Determinism).
+| Prompt | Active version | Shortened version | Words | Prompt tokens | Change |
+|---|---|---|---|---|---|
+| mapper | v2: 275 words, 835 tokens | v3 | 197 | 746 | -89 tokens (-10.7 %) |
+| reviewer | v3: 391 words, 1,032 tokens | v4 | 271 | 896 | -136 tokens (-13.2 %) |
+
+Real runs (`qwen2.5:3b`, cache off, rule decider, real embeddings, one run per cell; raw numbers in
+`docs/evaluation/prompt_shortening.json`). Correct = controls whose status equals the golden label, of 25:
+
+| Sample | Prompts | Correct | Macro-F1 | Needs review | Mapper input tokens per call | Reviewer input tokens per call | Total input tokens | Time |
+|---|---|---|---|---|---|---|---|---|
+| quillfield | old (v2 + v3) | 18 | 0.714 | 0 | 1,004 | 1,473 | 28,058 | 9 min 12 s |
+| quillfield | shortened (v3 + v4) | 22 | 0.914 | 1 | 915 | 1,335 | 26,893 | 8 min 0 s |
+| nimbara-hr | old | 10 | 0.344 | 0 | 1,046 | 1,535 | 27,682 | 7 min 13 s |
+| nimbara-hr | shortened | 19 | 0.540 | 2 | 957 | 1,415 | 28,168 | 9 min 44 s |
+
+**Reading it honestly.**
+
+* Per call, the shortened prompts send 8 to 9 % fewer input tokens, as the sizes predicted.
+* Per run, the total barely moves (-4 % and +2 %): the shortened runs made more reviewer calls (3 against 1 or 2)
+  and the model wrote longer answers (about 92 output tokens per mapper call against 58 to 81), so the saving
+  is eaten up. Time per run is not comparable (one run each, a shared laptop).
+* Accuracy was higher with the shortened prompts on both samples. That is a hint, not a result: one run per
+  cell, a 3B model that is not repeatable (two identical runs gave only 52 % identical findings), and the
+  old prompts scored 10 to 19 of 25 across earlier setups. The data does not show that shortening made the
+  prompts worse; it does not prove that it made them better.
+* Switching the active versions would also change the recorded cassettes and the replay accuracy floor, so
+  it is a separate, deliberate step.
 
 Re-measure after any prompt change: `uv run python scripts/prompt_tokens.py` (needs Ollama running).
 

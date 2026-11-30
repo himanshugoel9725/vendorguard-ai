@@ -1,0 +1,13 @@
+{
+  "what": "mapper v2 + reviewer v3 (old) against mapper v3 + reviewer v4 (shortened), qwen2.5:3b, cache off, rule decider, nomic-embed-text, one run per cell",
+  "runs": {
+    "quillfield": {
+      "old": {"correct_of_25": 18, "macro_f1": 0.714, "needs_human_review": 0, "mapper_calls": 25, "reviewer_calls": 2, "mapper_tokens_in_per_call": 1004, "reviewer_tokens_in_per_call": 1473, "tokens_in_total": 28058, "tokens_out_total": 2153, "seconds": 552},
+      "new": {"correct_of_25": 22, "macro_f1": 0.914, "needs_human_review": 1, "mapper_calls": 25, "reviewer_calls": 3, "mapper_tokens_in_per_call": 915, "reviewer_tokens_in_per_call": 1335, "tokens_in_total": 26893, "tokens_out_total": 2602, "seconds": 480}
+    },
+    "nimbara-hr": {
+      "old": {"correct_of_25": 10, "macro_f1": 0.344, "needs_human_review": 0, "mapper_calls": 25, "reviewer_calls": 1, "mapper_tokens_in_per_call": 1046, "reviewer_tokens_in_per_call": 1535, "tokens_in_total": 27682, "tokens_out_total": 1566, "seconds": 433},
+      "new": {"correct_of_25": 19, "macro_f1": 0.54, "needs_human_review": 2, "mapper_calls": 25, "reviewer_calls": 3, "mapper_tokens_in_per_call": 957, "reviewer_tokens_in_per_call": 1415, "tokens_in_total": 28168, "tokens_out_total": 2618, "seconds": 584}
+    }
+  }
+}
