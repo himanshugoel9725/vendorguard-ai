@@ -1,0 +1,92 @@
+{
+  "model": "qwen2.5:3b",
+  "control": "IAM-02",
+  "sample": "quillfield",
+  "top_k": 4,
+  "prompts": {
+    "ask": [
+      {
+        "version": "v1",
+        "active": true,
+        "words": 216,
+        "chars": 1235
+      }
+    ],
+    "harness": [
+      {
+        "version": "v1",
+        "active": true,
+        "words": 243,
+        "chars": 1382
+      }
+    ],
+    "intake": [
+      {
+        "version": "v1",
+        "active": true,
+        "words": 309,
+        "chars": 1930
+      }
+    ],
+    "judge": [
+      {
+        "version": "v1",
+        "active": true,
+        "words": 316,
+        "chars": 1893
+      }
+    ],
+    "mapper": [
+      {
+        "version": "v1",
+        "active": false,
+        "words": 285,
+        "chars": 1770,
+        "rendered_chars": 3675,
+        "prompt_tokens": 857
+      },
+      {
+        "version": "v2",
+        "active": true,
+        "words": 275,
+        "chars": 1704,
+        "rendered_chars": 3604,
+        "prompt_tokens": 835
+      }
+    ],
+    "reporter": [
+      {
+        "version": "v1",
+        "active": true,
+        "words": 165,
+        "chars": 933
+      }
+    ],
+    "reviewer": [
+      {
+        "version": "v1",
+        "active": false,
+        "words": 362,
+        "chars": 2182,
+        "rendered_chars": 4194,
+        "prompt_tokens": 988
+      },
+      {
+        "version": "v2",
+        "active": false,
+        "words": 390,
+        "chars": 2420,
+        "rendered_chars": 4432,
+        "prompt_tokens": 1042
+      },
+      {
+        "version": "v3",
+        "active": true,
+        "words": 391,
+        "chars": 2422,
+        "rendered_chars": 4429,
+        "prompt_tokens": 1032
+      }
+    ]
+  }
+}

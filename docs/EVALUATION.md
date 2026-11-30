@@ -147,6 +147,43 @@ results (`tests/integration/test_determinism.py`). The mock baseline is also 100
 - The comparison between deciders and between BM25 and embeddings rests on one run each. Treat gaps of a few
   points as noise.
 
+## Prompt versions: size and quality
+
+Prompts are versioned files (`prompts/<name>.v<N>.md`). `scripts/prompt_tokens.py` measures every version
+(`docs/evaluation/prompt_tokens.json`). The token counts are the model's own `prompt_eval_count` from
+`qwen2.5:3b` for the real rendered prompt: one control (`IAM-02`) of the `quillfield` sample with its real
+evidence (4 chunks for the mapper, 4 plus the reviewer's extra chunks for the reviewer). They are measured
+once, for one control, so read them as sizes, not averages.
+
+| Prompt | Version | Words in the file | Prompt tokens (rendered) | Change vs the previous version |
+|---|---|---|---|---|
+| mapper | v1 | 285 | 857 | |
+| mapper | v2 (active) | 275 | 835 | -22 tokens (-2.6 %) |
+| reviewer | v1 | 362 | 988 | |
+| reviewer | v2 | 390 | 1,042 | +54 tokens (+5.5 %) |
+| reviewer | v3 (active) | 391 | 1,032 | -10 tokens (-1.0 %) |
+
+Single-version prompts, in words: intake 309, judge 316, ask 216, harness 243, reporter 165.
+
+**What the numbers say.** The revisions were made for accuracy, not for length, and the prompts did not get
+shorter overall: the mapper lost 2.6 % of its tokens, the reviewer gained 4.5 % from v1 to v3. Most of each
+rendered prompt is the evidence (the document chunks), not the template, so shortening the template alone
+would save little. The cost levers that did move the totals are structural: the cache, the triage gate that
+skips the model for controls the documents do not address, and the Python-derived status.
+
+**Quality next to size** (recorded in `docs/PROGRESS.md`, task 6.7; same model, same sample `quillfield`):
+
+| Change | Accuracy vs golden | Model calls | Input tokens |
+|---|---|---|---|
+| mapper v1 + reviewer v1 (the model chose the status) | 3 of 25 | 49 | 59.8k |
+| mapper v2 + reviewer v3 (the model only extracts quotes; Python derives the status, ADR-017) | 15 of 25 | 27 | not recorded |
+
+The second run also took 7 minutes instead of 26. The input-token total of the second run was not written down,
+so a before/after token total is not available; only the call counts and the per-prompt sizes above are.
+These two runs are single runs of a 3B model, which is not repeatable on its own (see Determinism).
+
+Re-measure after any prompt change: `uv run python scripts/prompt_tokens.py` (needs Ollama running).
+
 ## Reproduce
 
 ```bash
