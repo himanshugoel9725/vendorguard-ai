@@ -20,8 +20,10 @@ kind load docker-image "$IMAGE" --name "$CLUSTER"
 
 kubectl apply -f deploy/k8s/base/namespace.yaml
 if ! kubectl -n vendorguard get secret vendorguard-secrets >/dev/null 2>&1; then
-  kubectl -n vendorguard create secret generic vendorguard-secrets \
-    --from-literal=VG_API__AUTH_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+  # The key goes through a pipe, never on a command line (a command line is visible in `ps`).
+  python3 -c 'import secrets, sys; sys.stdout.write(secrets.token_urlsafe(32))' |
+    kubectl -n vendorguard create secret generic vendorguard-secrets \
+      --from-file=VG_API__AUTH_KEY=/dev/stdin
 fi
 
 helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/ >/dev/null

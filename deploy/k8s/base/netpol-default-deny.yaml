@@ -1,0 +1,9 @@
+# Nothing may reach any pod in the namespace unless another policy allows it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: vendorguard
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]

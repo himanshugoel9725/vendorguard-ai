@@ -12,6 +12,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from vendorguard.config import Settings
 from vendorguard.errors import ConfigError
 from vendorguard.graph.build import build_graph
+from vendorguard.graph.integrity import check_findings_against_audit
 from vendorguard.graph.runtime import open_runtime
 from vendorguard.graph.state import GraphState, OverrideRequest
 from vendorguard.interfaces.memory import MemoryStore
@@ -19,6 +20,7 @@ from vendorguard.models.run import AssessmentResult
 from vendorguard.observability.metrics import Metrics
 from vendorguard.pipeline.orchestrator import _fail
 from vendorguard.pipeline.override import _run_lock
+from vendorguard.pipeline.run_folder import AUDIT_FILE
 from vendorguard.pipeline.run_index import RUN_ID_PATTERN, read_result
 
 log = logging.getLogger(__name__)
@@ -105,8 +107,12 @@ def run_graph(
                 "doc_paths": [str(p) for p in doc_paths],
             }
             if resume_run_id:
-                if not graph.get_state(config).next:
+                snapshot_before = graph.get_state(config)
+                if not snapshot_before.next:
                     raise ConfigError(f"run '{resume_run_id}' is not waiting for review")
+                check_findings_against_audit(
+                    snapshot_before.values.get("findings", []), rt.ctx.run_dir / AUDIT_FILE
+                )
                 if overrides:
                     graph.update_state(
                         config, {"overrides": [o.model_dump(mode="json") for o in overrides]}

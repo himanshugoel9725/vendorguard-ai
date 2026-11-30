@@ -9,6 +9,9 @@ resources:
   - service.yaml
   - hpa.yaml
   - pdb.yaml
+  - netpol-default-deny.yaml
+  - netpol-api.yaml
+  - netpol-collector.yaml
   - otel-collector-config.yaml
   - otel-collector-deployment.yaml
   - otel-collector-service.yaml

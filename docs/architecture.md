@@ -104,7 +104,9 @@ flowchart LR
 - **State.** `graph/state.py` is a `TypedDict` of plain JSON data (pending control IDs, findings, overrides).
   Providers and retrieval evidence live in `GraphRuntime`, which is rebuilt on resume.
 - **Checkpoints.** A SQLite checkpointer (`graph.checkpoint_path`) saves the state after every step; the
-  thread ID is the run ID. A crash or a pause is resumed from the last step.
+  thread ID is the run ID. A crash or a pause is resumed from the last step. On resume the documents must
+  hash the same as at the start, the checkpointed findings must match the audit log's finding hashes, and
+  the resume holds the run's lock.
 - **Human in the loop.** The graph is compiled with `interrupt_before=["human_review"]`. If the cascade could
   not settle a control, the run pauses; `vg graph resume RUN --override IAM-02=met --reason ... --analyst ...`
   applies the overrides (each one audited) and finishes the run.
@@ -121,7 +123,8 @@ flowchart LR
 call budget and write an audit event per call (`harness.tool`, `harness.tool_refused`); Python then VERIFIES
 the answer (`harness/verify.py`): it must rest on at least one tool call that returned data, every ID and every
 number it writes must be in a tool result, it must state at least one such fact, and its wording must not
-contradict the sign of a score change (a lower risk score is not "worse"). Otherwise, and on any failure, the
+contradict the sign of a score change (a lower risk score is not "worse"), and the role it gives a control
+("resolved", "new gap", "not met", "met") must match what the tools said about that control. Otherwise, and on any failure, the
 template answer is used and `harness.fallback` is audited. It runs on Ollama only and is not part of the
 evaluation.
 
@@ -134,8 +137,9 @@ evaluation.
 | `llama3.1:8b`, full checks | Worked | The model's answer was accepted for 1 question; the 2 wrong answers were rejected and replaced by the correct template answers |
 
 So a stronger model does call the tools correctly, but it still states wrong things in plain words; the checks
-are what keep those out. They cover IDs, numbers and direction, not every sentence: a wrong sentence that
-uses only correct IDs and numbers in a believable direction would still pass. Three questions and one model
+are what keep those out. They cover IDs, numbers, direction and the role of each control, not every
+sentence: a wrong sentence about something the tools did not report on, or a role word the checks do not
+know, would still pass. Three questions and one model
 are a small sample.
 
 ## Decision layer

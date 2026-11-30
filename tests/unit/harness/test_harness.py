@@ -283,3 +283,28 @@ def test_verify_rejects_better_when_the_score_went_up(world) -> None:  # type: i
     box = ToolBox(store, "nimbara-hr", s.harness)
     box.tools[2](newer_run_id=y1.run_id, older_run_id=y2.run_id)  # reversed: the score goes up
     assert any("better but the risk score went up" in p for p in verify_answer("It improved.", box))
+
+
+def test_verify_checks_the_role_given_to_each_control(world) -> None:  # type: ignore[no-untyped-def]
+    from vendorguard.harness.verify import verify_answer
+
+    s, store, _ = world
+    box = ToolBox(store, "nimbara-hr", s.harness)
+    box.tools[0]()
+    box.tools[2]()  # compare latest with previous: OPS-02 new; IAM-04, PEO-02, RES-03 resolved
+    box.tools[1]()  # latest findings: statuses of every control
+    live_answer = (  # a real answer of llama3.1:8b (see docs/evaluation/harness_live.json)
+        "The changes between the two assessments include the resolution of three gaps "
+        "(IAM-04, PEO-02, and RES-03) and the introduction of one new gap (OPS-02), "
+        "resulting in a score decrease of 6.4 points."
+    )
+    assert verify_answer(live_answer, box) == []
+    assert verify_answer("New gaps: OPS-02. Resolved gaps: IAM-04, PEO-02, RES-03.", box) == []
+    swapped = verify_answer("IAM-04 is a new gap and OPS-02 was resolved.", box)
+    assert any("iam-04 is called new" in p for p in swapped)
+    assert any("ops-02 is called resolved" in p for p in swapped)
+    gap = sorted(box.gaps - box.resolved_gaps - box.new_gaps)[0]
+    assert any(f"{gap} is called met" in p for p in verify_answer(f"{gap.upper()} is met.", box))
+    assert any("called gap" in p for p in verify_answer("DAT-01 is not met.", box)) or (
+        "dat-01" in box.gaps
+    )

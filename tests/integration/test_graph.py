@@ -1,5 +1,6 @@
 """The LangGraph workflow: same result as the pipeline, pause for review, resume, limits."""
 
+import json
 from collections.abc import Callable
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from vendorguard.models.run import RunStatus  # noqa: E402
 from vendorguard.observability.audit_log import read_audit_log  # noqa: E402
 from vendorguard.observability.run_manifest import read_manifest  # noqa: E402
 from vendorguard.pipeline.orchestrator import run_assessment  # noqa: E402
+from vendorguard.utils.hashing import hash_obj  # noqa: E402
 
 SAMPLE = Path(__file__).resolve().parents[2] / "data" / "samples" / "quillfield.txt"
 Make = Callable[..., Settings]
@@ -34,7 +36,7 @@ def flag_one_control(monkeypatch: pytest.MonkeyPatch) -> None:
         finding = real(ctx, control, evidence)
         if control.id != FLAGGED:
             return finding
-        return ControlFinding(
+        flagged = ControlFinding(
             control_id=control.id,
             status=ControlStatus.NEEDS_HUMAN_REVIEW,
             citations=[],
@@ -42,6 +44,19 @@ def flag_one_control(monkeypatch: pytest.MonkeyPatch) -> None:
             trace=finding.trace,
             review_rounds=1,
         )
+        ctx.audit.record(  # what the real cascade writes for the finding it returns
+            stage="cascade.finding",
+            actor="python",
+            control_id=control.id,
+            input_hash=hash_obj(control.id),
+            output_hash=hash_obj(flagged.model_dump(mode="json")),
+            tokens_in=0,
+            tokens_out=0,
+            usd=0.0,
+            latency_ms=0.0,
+            cached=False,
+        )
+        return flagged
 
     monkeypatch.setattr(nodes, "run_cascade", cascade)
 
@@ -161,4 +176,22 @@ def test_override_text_is_length_capped_like_the_rest_api(
         analyst="a" * (s.api.max_override_analyst_chars + 1),
     )
     with pytest.raises(ConfigError, match="analyst name is longer"):
+        resume_graph(s, paused.run_id, [req])
+
+
+def test_resume_refuses_a_checkpoint_that_no_longer_matches_the_audit_log(
+    settings_override: Make, flag_one_control: None
+) -> None:
+    s = settings_override()
+    paused = run_graph(s, "quillfield", [SAMPLE])
+    audit = s.paths.runs_dir / paused.run_id / "audit.jsonl"
+    lines = audit.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines):
+        event = json.loads(line)
+        if event["stage"] == "cascade.finding" and event["control_id"] == "DAT-01":
+            event["output_hash"] = "0" * 64  # as if the finding had been edited afterwards
+            lines[i] = json.dumps(event)
+    audit.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    req = OverrideRequest(control_id=FLAGGED, status=DraftStatus.MET, reason="x", analyst="Ana")
+    with pytest.raises(ConfigError, match="does not match its audit log"):
         resume_graph(s, paused.run_id, [req])

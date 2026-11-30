@@ -123,3 +123,36 @@ def test_base_image_is_not_the_release_that_lacks_ready_and_the_collector_is_non
     collector = _kind("Deployment", "otel-collector")["spec"]["template"]["spec"]
     assert collector["securityContext"]["runAsNonRoot"] is True
     assert collector["securityContext"]["seccompProfile"] == {"type": "RuntimeDefault"}
+
+
+def test_network_policies_deny_by_default_and_limit_the_collector_to_the_api() -> None:
+    policies = {d["metadata"]["name"]: d for d in _all() if d["kind"] == "NetworkPolicy"}
+    assert set(policies) == {
+        "default-deny-ingress",
+        "api-ingress",
+        "collector-ingress-from-api-only",
+    }
+    deny = policies["default-deny-ingress"]["spec"]
+    assert (
+        deny["podSelector"] == {} and deny["policyTypes"] == ["Ingress"] and "ingress" not in deny
+    )
+    api = policies["api-ingress"]["spec"]
+    assert api["ingress"] == [{"ports": [{"protocol": "TCP", "port": 8000}]}]
+    coll = policies["collector-ingress-from-api-only"]["spec"]
+    assert coll["ingress"][0]["from"] == [
+        {"podSelector": {"matchLabels": {"app": "vendorguard-api"}}}
+    ]
+    assert coll["ingress"][0]["ports"] == [{"protocol": "TCP", "port": 4318}]
+    assert coll["egress"] == []  # the collector may not open connections
+
+
+def test_collector_image_is_pinned_by_digest() -> None:
+    image = _kind("Deployment", "otel-collector")["spec"]["template"]["spec"]["containers"][0][
+        "image"
+    ]
+    assert "@sha256:" in image and len(image.split("@sha256:")[1]) == 64
+
+
+def test_the_api_key_never_appears_on_a_command_line() -> None:
+    script = (ROOT / "scripts" / "k8s_up.sh").read_text(encoding="utf-8")
+    assert "--from-literal" not in script and "--from-file=VG_API__AUTH_KEY=/dev/stdin" in script

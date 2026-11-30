@@ -46,6 +46,12 @@ class ToolBox:
         self.data_calls = 0  # tool calls that returned data (not an error message)
         self.seen_numbers: set[str] = set()  # numbers in tool results, as plain strings
         self.score_delta: float | None = None  # last score change a tool returned
+        # What the tools said about each control (lower case): used to check the role an answer
+        # gives it ("resolved", "new gap", "not met", "met").
+        self.new_gaps: set[str] = set()
+        self.resolved_gaps: set[str] = set()
+        self.gaps: set[str] = set()  # not met in some run, or new or resolved gaps
+        self.met: set[str] = set()
         self.tools = [self._list_runs(), self._get_run_findings(), self._compare_runs()]
 
     def _emit(self, payload: Any) -> str:
@@ -109,6 +115,8 @@ class ToolBox:
                 if status is None or f.effective_status.value == status
             }
             self.seen_control_ids.update(rows)
+            for cid, state in rows.items():
+                (self.met if state == "met" else self.gaps).add(cid.casefold())
             return self._emit({"run_id": loaded.run_id, "findings": rows})
 
         return get_run_findings
@@ -130,6 +138,9 @@ class ToolBox:
             diff = compute_diff(newer.findings, newer.score, older)
             self.seen_control_ids.update([*diff.new_gaps, *diff.resolved_gaps])
             self.score_delta = float(diff.score_delta)
+            self.new_gaps.update(c.casefold() for c in diff.new_gaps)
+            self.resolved_gaps.update(c.casefold() for c in diff.resolved_gaps)
+            self.gaps.update(c.casefold() for c in [*diff.new_gaps, *diff.resolved_gaps])
             return self._emit(
                 {
                     "new_gaps": diff.new_gaps,

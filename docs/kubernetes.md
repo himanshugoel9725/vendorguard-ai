@@ -75,15 +75,23 @@ the probes handle crashes. Recorded results are in `docs/resilience/*.json`.
 * `/ready` needs no key (probes cannot send one); it queries the memory store at most once per
   `api.ready_cache_s` seconds, so a flood cannot reach the database.
 * The pods run as non-root with a read-only root filesystem and no capabilities. The API key lives only in a
-  cluster Secret created by `scripts/k8s_up.sh`.
-* Not done: a NetworkPolicy (any pod in the cluster can reach the API and the collector), digest pins for the
-  collector image, and TLS between the API and the collector. `--kubelet-insecure-tls` on metrics-server and
-  Chaos Mesh's privileged daemon are for a throwaway local cluster only.
+  cluster Secret created by `scripts/k8s_up.sh`, which passes it through a pipe (never on a command line).
+* **Network policies** (`netpol-*.yaml`): ingress to every pod is denied by default; the API accepts TCP 8000
+  only; the collector accepts TCP 4318 only from pods labelled `app=vendorguard-api`, and may open no
+  connection itself. Checked on the kind cluster: the API's spans still reached the collector (25 control spans
+  after one upload), and a stray pod in the same namespace timed out against the collector but could still
+  reach the API on 8000, where the API key is required (401 without it). Two limits: the API policy leaves the
+  source open (put your ingress controller's namespace there), and the policy is label-based, so a pod that
+  carries the API's label could reach the collector; only RBAC (who may create pods) prevents that. API egress
+  is not restricted because the model endpoint depends on your setup.
+* The collector pod runs as non-root with the default seccomp profile (verified running), and its image is
+  pinned by digest. The API image is not pinned yet because the release that contains it does not exist.
 
 ## Not done
 
 * **gRPC and a service split.** The retriever, model and post-processor are modules of one API process, not
   separate services; there are no `.proto` files. That would be a redesign (ADR-022).
-* No Helm chart of our own (plain kustomize), no Ingress or TLS, no NetworkPolicy, no managed-cluster test.
+* No Helm chart of our own (plain kustomize), no Ingress or TLS, no managed-cluster test, no API egress
+  policy, no TLS between the API and the collector.
 * Shared state: replicas share one volume and SQLite, which works on one node; a multi-node cluster needs a
   real database. The rate limiter is per process, so the limit is multiplied by the replica count.

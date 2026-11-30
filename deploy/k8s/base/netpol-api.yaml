@@ -1,0 +1,15 @@
+# The API accepts traffic on its own port only. The source is left open on purpose: in a real cluster
+# replace `from` with the namespace of your ingress controller (and the kubelet probes are allowed by
+# the node). Pods of other namespaces and every other port stay blocked by the default deny.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-ingress
+  namespace: vendorguard
+spec:
+  podSelector:
+    matchLabels: {app: vendorguard-api}
+  policyTypes: ["Ingress"]
+  ingress:
+    - ports:
+        - {protocol: TCP, port: 8000}
