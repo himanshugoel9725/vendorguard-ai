@@ -25,8 +25,10 @@ re-assessment diff, the evaluation harness, the documentation site, CI and a rel
 - The optional Streamlit UI exists (local use only; see [docs](docs/ui.md)); it was clicked through in headless Chrome (three tabs; file upload and the override form were not).
 - The Docker image was built and smoke-tested only on a CI runner; `docker compose up` and Docker Desktop on
   macOS were not tried.
-- Version 1.0.0 is the first release. The API image is built, smoke-tested and published by the release
-  workflow; nobody has yet run it with `docker compose` on a developer machine.
+- Version 1.1.0 adds the optional LangGraph workflow, the Strands agent harness, OpenTelemetry tracing, the
+  `/ready` route and the Kubernetes manifests (ADR-022); 1.0.0 was the first release. The API image is built,
+  smoke-tested and published by the release workflow; nobody has yet run it with `docker compose` on a
+  developer machine (it was run on a local kind cluster).
 
 Build notes: [docs/PROGRESS.md](docs/PROGRESS.md) and [docs/PLAN.md](docs/PLAN.md).
 
@@ -502,6 +504,7 @@ Method, per-vendor tables, charts, determinism and how to reproduce:
 
 - [x] CLI, API, reports, SQLite memory and diff, decision gates, evaluation, CI, docs site
 - [x] Tag v1.0.0, publish the first release and image (v1.0.0)
+- [x] v1.1.0: LangGraph workflow, Strands harness, tracing, Kubernetes manifests
 - [ ] Measure a hosted LLM on the evaluation set
 - [ ] Letta memory (optional, deferred in ADR-019)
 - [x] Optional UI (Streamlit, local use; a React client is not planned)
