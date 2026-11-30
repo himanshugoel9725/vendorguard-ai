@@ -13,6 +13,11 @@ spec:
       labels: {app: otel-collector}
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: collector
           image: otel/opentelemetry-collector:0.116.1

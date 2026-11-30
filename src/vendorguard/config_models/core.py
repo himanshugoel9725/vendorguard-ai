@@ -131,6 +131,24 @@ class ObservabilitySettings(StrictModel):
     otel_service_name: str
     otel_sample_ratio: Probability
 
+    @model_validator(mode="after")
+    def _traces_stay_on_this_machine_or_in_the_cluster(self) -> "ObservabilitySettings":
+        """Spans carry vendor and run ids: send them over https, or to this machine, or to a
+        cluster-internal service name (``*.svc``, ``*.svc.cluster.local``)."""
+        if not self.otel_endpoint:
+            return self
+        url = urlsplit(self.otel_endpoint)
+        host = url.hostname or ""
+        internal = host in LOOPBACK_HOSTS or host.endswith((".svc", ".svc.cluster.local"))
+        if url.scheme not in {"http", "https"} or not host:
+            raise ValueError("observability.otel_endpoint must be an http(s) URL")
+        if url.scheme != "https" and not internal:
+            raise ValueError(
+                "observability.otel_endpoint must use https unless it points at this machine "
+                "or a cluster-internal service"
+            )
+        return self
+
 
 class GraphSettings(StrictModel):
     """The optional LangGraph workflow (`vg graph run`), a second front end to the same agents."""
@@ -178,6 +196,7 @@ class ApiSettings(StrictModel):
     rate_limit_max_principals: PositiveInt
     retry_after_s: PositiveInt
     multipart_overhead: float = Field(ge=1.0, le=2.0)
+    ready_cache_s: PositiveFloat
     max_override_reason_chars: PositiveInt
     max_override_analyst_chars: PositiveInt
     shutdown_wait_s: float = Field(ge=0)

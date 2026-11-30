@@ -67,6 +67,19 @@ Timeouts, retries with backoff and fallbacks exist in the application itself (`l
 `llm.max_retries`, the decider and retrieval fallbacks, `needs_human_review`), and `restartPolicy: Always` plus
 the probes handle crashes. Recorded results are in `docs/resilience/*.json`.
 
+## Security notes
+
+* The manifests pin the API image to a tag that does not exist yet (`1.1.0`): the published `1.0.0` image has
+  neither `/ready` nor the `otel` group, so its pods would never become Ready. Cut that release, then pin the
+  digest. The local `kind` overlay uses a locally built image and is not affected.
+* `/ready` needs no key (probes cannot send one); it queries the memory store at most once per
+  `api.ready_cache_s` seconds, so a flood cannot reach the database.
+* The pods run as non-root with a read-only root filesystem and no capabilities. The API key lives only in a
+  cluster Secret created by `scripts/k8s_up.sh`.
+* Not done: a NetworkPolicy (any pod in the cluster can reach the API and the collector), digest pins for the
+  collector image, and TLS between the API and the collector. `--kubelet-insecure-tls` on metrics-server and
+  Chaos Mesh's privileged daemon are for a throwaway local cluster only.
+
 ## Not done
 
 * **gRPC and a service split.** The retriever, model and post-processor are modules of one API process, not

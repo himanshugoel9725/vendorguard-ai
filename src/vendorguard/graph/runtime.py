@@ -104,6 +104,11 @@ def open_runtime(
     if resume_run_id:
         run_dir = settings.paths.runs_dir / rid
         manifest = read_manifest(run_dir / MANIFEST_FILE)
+        if {d.sha256 for d in docs} != {i.sha256 for i in manifest.inputs}:
+            raise ConfigError(
+                f"the documents of run '{rid}' changed since it was paused: "
+                "resuming would mix old findings with new text"
+            )
     else:
         manifest = start_manifest(
             rid,

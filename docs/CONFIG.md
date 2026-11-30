@@ -280,6 +280,7 @@ Memory. provider: sqlite ($0) | letta
 | `api.rate_limit_max_principals` | `10000` | integer (> 0) | clients tracked at once; the least recently seen are dropped |
 | `api.retry_after_s` | `60` | integer (> 0) | Retry-After header when the job queue is full (503) |
 | `api.multipart_overhead` | `1.1` | number (>= 1.0, <= 2.0) | factor on the file bytes for form fields and boundaries (body cap) |
+| `api.ready_cache_s` | `2` | number (> 0.0) | /ready checks the memory store at most this often (it is public, so a flood must not reach the database) |
 | `api.max_override_reason_chars` | `1000` | integer (> 0) | analyst override: longest reason |
 | `api.max_override_analyst_chars` | `100` | integer (> 0) | analyst override: longest analyst name |
 | `api.stale_upload_max_age_s` | `3600` | integer (> 0) | at start-up, uploads older than this (left by a crash) are deleted |

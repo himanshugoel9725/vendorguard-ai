@@ -50,3 +50,36 @@ def test_a_run_produces_a_run_span_and_one_span_per_control(settings_override: M
     assert len(controls) == 25
     assert all(x.attributes["run_id"] == result.run_id for x in controls)
     assert "quote" not in " ".join(str(x.attributes) for x in spans)
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "",
+        "https://collector.example.com/v1/traces",
+        "http://127.0.0.1:4318/v1/traces",
+        "http://localhost:4318/v1/traces",
+        "http://otel-collector.vendorguard.svc.cluster.local:4318/v1/traces",
+        "http://otel-collector.vendorguard.svc:4318/v1/traces",
+    ],
+)
+def test_allowed_trace_endpoints(settings_override: Make, endpoint: str) -> None:
+    settings_override(observability={"otel_endpoint": endpoint})
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://collector.example.com/v1/traces",
+        "ftp://127.0.0.1/x",
+        "file:///etc/passwd",
+        "http://",
+    ],
+)
+def test_traces_never_leave_over_plain_http_or_odd_schemes(
+    settings_override: Make, endpoint: str
+) -> None:
+    from vendorguard.errors import ConfigError
+
+    with pytest.raises(ConfigError):
+        settings_override(observability={"otel_endpoint": endpoint})

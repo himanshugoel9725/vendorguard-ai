@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -18,6 +18,7 @@ from vendorguard.interfaces.memory import MemoryStore
 from vendorguard.models.run import AssessmentResult
 from vendorguard.observability.metrics import Metrics
 from vendorguard.pipeline.orchestrator import _fail
+from vendorguard.pipeline.override import _run_lock
 from vendorguard.pipeline.run_index import RUN_ID_PATTERN, read_result
 
 log = logging.getLogger(__name__)
@@ -55,6 +56,18 @@ def peek_state(settings: Settings, run_id: str) -> GraphState:
     return values
 
 
+def _check_overrides(settings: Settings, overrides: Sequence[OverrideRequest]) -> None:
+    """The same length limits as the REST override route (``api.max_override_*``)."""
+    for o in overrides:
+        if len(o.reason) > settings.api.max_override_reason_chars:
+            raise ConfigError(
+                f"the reason is longer than {settings.api.max_override_reason_chars} characters"
+            )
+        if len(o.analyst) > settings.api.max_override_analyst_chars:
+            limit = settings.api.max_override_analyst_chars
+            raise ConfigError(f"the analyst name is longer than {limit} characters")
+
+
 def run_graph(
     settings: Settings,
     vendor_id: str,
@@ -71,12 +84,16 @@ def run_graph(
     Every node update is streamed to ``on_step`` (observable steps). The run is bounded by
     ``graph.recursion_limit``. Errors mark the run ``failed`` exactly like the pipeline does.
     """
+    _check_overrides(settings, overrides)
     rt = open_runtime(
         settings, vendor_id, doc_paths, memory=memory, metrics=metrics, resume_run_id=resume_run_id
     )
     steps: list[str] = []
     try:
-        with _saver(settings) as saver:
+        with ExitStack() as stack:
+            if resume_run_id:  # one writer per run folder, like the REST and CLI override flows
+                stack.enter_context(_run_lock(rt.ctx.run_dir))
+            saver = stack.enter_context(_saver(settings))
             graph = build_graph(rt, saver)
             config: dict[str, Any] = {
                 "configurable": {"thread_id": rt.ctx.run_id},

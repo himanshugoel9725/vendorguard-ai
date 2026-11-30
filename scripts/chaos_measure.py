@@ -118,6 +118,8 @@ def main() -> None:
     ap.add_argument("--settle-s", type=float, default=20, help="healthy time before injecting")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
+    if not a.base_url.startswith(("http://", "https://")):
+        ap.error("--base-url must start with http:// or https://")
 
     probes: list[Sample] = []
     deploys: list[Sample] = []

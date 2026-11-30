@@ -127,3 +127,38 @@ def test_override_for_an_unknown_control_is_an_error(
     bad = OverrideRequest(control_id="ZZZ-99", status=DraftStatus.MET, reason="x", analyst="Ana")
     with pytest.raises(ConfigError, match="no finding"):
         resume_graph(s, paused.run_id, [bad])
+
+
+def test_resume_refuses_documents_that_changed_while_paused(
+    settings_override: Make, flag_one_control: None, tmp_path: Path
+) -> None:
+    doc = tmp_path / "quillfield.txt"
+    doc.write_text(SAMPLE.read_text(encoding="utf-8"), encoding="utf-8")
+    s = settings_override()
+    paused = run_graph(s, "quillfield", [doc])
+    assert paused.status == "paused"
+    doc.write_text(doc.read_text(encoding="utf-8") + "\nWe now encrypt everything.\n")
+    req = OverrideRequest(control_id=FLAGGED, status=DraftStatus.MET, reason="x", analyst="Ana")
+    with pytest.raises(ConfigError, match="changed since it was paused"):
+        resume_graph(s, paused.run_id, [req])
+
+
+def test_override_text_is_length_capped_like_the_rest_api(
+    settings_override: Make, flag_one_control: None
+) -> None:
+    s = settings_override()
+    paused = run_graph(s, "quillfield", [SAMPLE])
+    long_reason = "r" * (s.api.max_override_reason_chars + 1)
+    req = OverrideRequest(
+        control_id=FLAGGED, status=DraftStatus.MET, reason=long_reason, analyst="Ana"
+    )
+    with pytest.raises(ConfigError, match="reason is longer"):
+        resume_graph(s, paused.run_id, [req])
+    req = OverrideRequest(
+        control_id=FLAGGED,
+        status=DraftStatus.MET,
+        reason="ok",
+        analyst="a" * (s.api.max_override_analyst_chars + 1),
+    )
+    with pytest.raises(ConfigError, match="analyst name is longer"):
+        resume_graph(s, paused.run_id, [req])

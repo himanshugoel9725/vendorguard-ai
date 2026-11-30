@@ -115,3 +115,11 @@ def test_chaos_experiments_target_only_the_vendorguard_pods() -> None:
         assert d["apiVersion"] == "chaos-mesh.org/v1alpha1"
         assert d["spec"]["selector"]["namespaces"] == ["vendorguard"]
         assert d["spec"]["selector"]["labelSelectors"] == {"app": "vendorguard-api"}
+
+
+def test_base_image_is_not_the_release_that_lacks_ready_and_the_collector_is_non_root() -> None:
+    c = _kind("Deployment", "vendorguard-api")["spec"]["template"]["spec"]["containers"][0]
+    assert not c["image"].endswith(":1.0.0")  # v1.0.0 has no /ready: its pods would never be Ready
+    collector = _kind("Deployment", "otel-collector")["spec"]["template"]["spec"]
+    assert collector["securityContext"]["runAsNonRoot"] is True
+    assert collector["securityContext"]["seccompProfile"] == {"type": "RuntimeDefault"}

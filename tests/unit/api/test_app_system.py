@@ -1,5 +1,6 @@
 """Tests for the app factory and the system routes (no model, no network)."""
 
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -112,10 +113,21 @@ def test_main_serves_on_the_configured_host_and_port(
 
 
 def test_ready_is_public_and_reports_the_memory_store(settings_override: Make) -> None:
-    s = settings_override()
+    s = settings_override(api={"ready_cache_s": 0.001})
     with TestClient(create_app(s)) as bare:  # no API key: probes must work without one
         assert bare.get("/ready").json() == {"status": "ok"}
         bare.app.state.memory.list_vendors = lambda: (_ for _ in ()).throw(OSError("disk"))
+        time.sleep(0.01)  # let the cached answer expire
         r = bare.get("/ready")
         assert r.status_code == 503 and r.json() == {"status": "not ready"}
         assert "disk" not in r.text
+
+
+def test_ready_flood_reaches_the_database_once_per_cache_window(settings_override: Make) -> None:
+    s = settings_override(api={"ready_cache_s": 3600})
+    with TestClient(create_app(s)) as bare:
+        calls: list[int] = []
+        real = bare.app.state.memory.list_vendors
+        bare.app.state.memory.list_vendors = lambda: (calls.append(1), real())[1]
+        assert all(bare.get("/ready").status_code == 200 for _ in range(50))
+        assert len(calls) == 1

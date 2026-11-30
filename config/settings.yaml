@@ -284,6 +284,7 @@ api:
   rate_limit_max_principals: 10000  # clients tracked at once; the least recently seen are dropped
   retry_after_s: 60                 # Retry-After header when the job queue is full (503)
   multipart_overhead: 1.1           # factor on the file bytes for form fields and boundaries (body cap)
+  ready_cache_s: 2                  # /ready checks the memory store at most this often (it is public, so a flood must not reach the database)
   max_override_reason_chars: 1000   # analyst override: longest reason
   max_override_analyst_chars: 100   # analyst override: longest analyst name
   stale_upload_max_age_s: 3600      # at start-up, uploads older than this (left by a crash) are deleted
